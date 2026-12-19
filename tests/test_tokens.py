@@ -31,6 +31,34 @@ def test_missing_role_forbidden(client, make_token):
     assert resp.json() == {"detail": "Authorization failed"}
 
 
+# A realm user with none of this app's roles (e.g. only another app's): a valid token for this app, no access.
+NO_APP_ROLE = {"resource_access": {"other-app": {"roles": ["reception"]}}}
+
+
+@pytest.mark.parametrize("path", ["/me", "/any-role", "/admin"])
+def test_valid_token_without_app_role_forbidden(client, make_token, path):
+    resp = client.get(path, headers=bearer(make_token(**NO_APP_ROLE)))
+    assert resp.status_code == 403
+    assert resp.json() == {"detail": "Authorization failed"}
+
+
+def test_token_claims_needs_no_role(client, make_token):
+    # For routes like /api/auth/me: the UI learns the user has no roles and can say so.
+    resp = client.get("/token", headers=bearer(make_token(**NO_APP_ROLE)))
+    assert resp.status_code == 200
+    assert resp.json()["preferred_username"] == "jdoe"
+    assert resp.json()["roles"] == []
+
+
+def test_token_claims_still_checks_the_token(client, make_token):
+    assert client.get("/token").status_code == 401
+    assert client.get("/token", headers=bearer(make_token(azp="some-other-app"))).status_code == 401
+
+
+def test_any_role_allowed(client, make_token):
+    assert client.get("/any-role", headers=bearer(make_token())).status_code == 200
+
+
 def test_no_header(client):
     resp = client.get("/me")
     assert resp.status_code == 401

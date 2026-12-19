@@ -85,6 +85,14 @@ def client(jwks):
     def me(user: dict = Depends(require_roles.get_current_claims)):
         return user
 
+    @app.get("/token")
+    def token(user: dict = Depends(require_roles.get_token_claims)):
+        return user
+
+    @app.get("/any-role")
+    def any_role(user: dict = Depends(require_roles([]))):
+        return user
+
     @app.get("/admin")
     def admin(user: dict = Depends(require_roles(["admin", "superadmin"]))):
         return user

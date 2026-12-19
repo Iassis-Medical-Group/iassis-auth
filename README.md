@@ -31,7 +31,9 @@ Dependencies: `fastapi`, `PyJWT[crypto]`, `pydantic`, `pydantic-settings`.
    - `typ` is `Bearer`, so ID tokens and refresh tokens are refused
 
    Any check fails → **401**.
-4. Reads the roles. None of the required ones → **403**.
+4. Reads the app's roles. None at all → **403**, even on routes that list no role: every IASSIS app shares the
+   realm, so any realm user can get a token for this app. A valid token alone doesn't make them a user of it.
+   None of the required ones → **403**.
 5. Keycloak's keys can't be fetched → **503**. A user isn't treated as logged out just because Keycloak is down.
 
 The dependency returns the user:
@@ -63,13 +65,20 @@ router = APIRouter()
 def list_customers(user: dict = Depends(require_roles(["admin", "agent"]))):
     ...
 
-@router.get("/me")
-def me(user: dict = Depends(require_roles.get_current_claims)):  # any valid token, no role needed
+@router.get("/treatments")
+def list_treatments(user: dict = Depends(require_roles.get_current_claims)):  # any of this app's roles
+    ...
+
+@router.get("/api/auth/me")
+def me(user: dict = Depends(require_roles.get_token_claims)):  # any valid token, even with no role
     return user
 ```
 
-`require_roles(["a", "b"])` needs **any** of the listed roles. `require_roles([])` is the same as
-`require_roles.get_current_claims`.
+| Dependency | Needs |
+|---|---|
+| `require_roles(["a", "b"])` | a valid token with **any** of the listed roles |
+| `require_roles([])` / `require_roles.get_current_claims` | a valid token with **at least one** of this app's roles |
+| `require_roles.get_token_claims` | a valid token, **no role**. Only for routes that must answer users without access (e.g. `/api/auth/me`, so the UI can show "no access"). Never for app data. |
 
 To check a token outside a route (a WebSocket, a background job), use `verify_access_token(settings, token)` and
 `extract_roles(settings, claims)`. They raise `InvalidToken` or `KeysUnavailable`.
