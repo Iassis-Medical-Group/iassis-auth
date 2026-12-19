@@ -21,7 +21,8 @@ class KeysUnavailable(Exception):
 def _jwks_client(settings: AuthSettings) -> jwt.PyJWKClient:
     """One key client per JWKS URL, so keys stay cached across requests.
 
-    PyJWT caches the keys for 5 min by default, and refetches them at once for an unknown key id (key rotation).
+    PyJWT caches the keys for 5 min by default, and refetches them for an unknown key id (key rotation),
+    at most once every 30 s (PyJWT 2.14+), so made-up key ids can't flood Keycloak.
     """
     client = _jwks_clients.get(settings.jwks_url)
     if client is None:

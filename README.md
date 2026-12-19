@@ -20,8 +20,9 @@ Dependencies: `fastapi`, `PyJWT[crypto]`, `pydantic`, `pydantic-settings`.
 
 1. Reads `Authorization: Bearer <token>`. If it's missing → **401**.
 2. Checks the signature against Keycloak's public keys (JWKS). Only `RS256` is accepted. Keys are cached
-   for 5 min (PyJWT's default), and a token signed with an unknown key id fetches them again at once, so Keycloak's
-   key rotation needs no restart.
+   for 5 min (PyJWT's default), and a token signed with an unknown key id fetches them again, so Keycloak's
+   key rotation needs no restart. That refetch happens at most once every 30 s (PyJWT 2.14+), so tokens with made-up
+   key ids can't flood Keycloak.
 3. Checks the claims:
    - `iss` is the realm's issuer
    - `aud` contains `AUTH_AUDIENCE`
@@ -111,12 +112,8 @@ Pin a tagged release in the consumer's `requirements.txt`:
 iassis-auth @ git+https://github.com/Iassis-Medical-Group/iassis-auth.git@v1.0.0
 ```
 
-and install with the shared constraints:
-
-```bash
-pip install -r requirements.txt \
-    -c https://raw.githubusercontent.com/Iassis-Medical-Group/iassis-auth/v1.0.0/constraints.txt
-```
+The library's own dependencies are ranges (see `pyproject.toml`), so they fit the consumer's own pins. It needs
+PyJWT 2.14 or later: older versions ask Keycloak for its keys again on every token with an unknown key id.
 
 **Local development:** `pip install -e /path/to/iassis-auth` from the consumer's venv.
 

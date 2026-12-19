@@ -1,5 +1,5 @@
 fastapi
-PyJWT[crypto]==2.12.1
+PyJWT[crypto]>=2.14,<3
 pydantic
 pydantic-settings
 

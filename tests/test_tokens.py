@@ -94,6 +94,13 @@ def test_unknown_key_id_refused(client, make_token):
     assert client.get("/me", headers=bearer(make_token(headers={"kid": "unknown"}))).status_code == 401
 
 
+def test_unknown_key_ids_dont_flood_keycloak(client, make_token, jwks):
+    # Tokens with made-up key ids, no login needed: only the first one may refetch the keys (PyJWT 2.14+ cooldown).
+    for i in range(5):
+        assert client.get("/me", headers=bearer(make_token(headers={"kid": f"made-up-{i}"}))).status_code == 401
+    assert jwks["calls"] == 2  # first load + one refetch
+
+
 def test_keys_unavailable_is_503(client, make_token, jwks):
     jwks["down"] = True
     resp = client.get("/me", headers=bearer(make_token()))

@@ -19,7 +19,7 @@ classifiers = [
 ]
 dependencies = [
     "fastapi>=0.110,<1.0",
-    "PyJWT[crypto]>=2.10,<3",
+    "PyJWT[crypto]>=2.14,<3",
     "pydantic>=2.5,<3",
     "pydantic-settings>=2.0,<3",
 ]
@@ -38,6 +38,5 @@ packages = ["src/auth"]
 include = [
     "src/auth",
     "README.md",
-    "constraints.txt",
     "pyproject.toml",
 ]
